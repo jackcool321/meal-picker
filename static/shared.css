@@ -1,0 +1,274 @@
+/* =================================================================
+   1. 设计令牌（自动切换浅色/深色主题）
+   ================================================================= */
+:root {
+  /* ----- 背景 ----- */
+  --bg-1: #fff;
+  --bg-2: #e0e6eb;
+  --bg-3: #c2cdd6;
+
+  /* ----- 前景 ----- */
+  --fg-1: #212121;
+  --fg-2: #4d4d4d;
+  --fg-3: #999;
+
+  /* ----- 链接 ----- */
+  --link: #1c7ed4;
+  --link-hover: #3492e5;
+  --link-active: #176bb5;
+
+  /* ----- 其他 ----- */
+  --border-radius: 4px;
+  --font: "ZCOOL KuaiLe", cursive;
+  --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas,
+    "DejaVu Sans Mono", monospace;
+}
+
+/* 深色主题覆盖 */
+html.dark {
+  --bg-1: #212121;
+  --bg-2: #4d4d4d;
+  --bg-3: #666;
+  --fg-1: #e6e6e6;
+  --fg-2: #b3b3b3;
+  --fg-3: #999;
+  --link: #73c1fc;
+  --link-hover: #91cefd;
+  --link-active: #4baffb;
+  --button-bg: #ffffff;
+  --button-fg: #222222;
+}
+
+/* =================================================================
+     2. 全局基础
+     ================================================================= */
+body {
+  background: var(--bg-1);
+  color: var(--fg-1);
+  font-family: var(--font);
+  line-height: 1.5;
+  height: calc(100vh - 4rem);
+  margin: 2rem;
+}
+
+/* 标题统一风格 */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1.1;
+  margin: 1rem 0.1rem;
+}
+p,
+label {
+  margin: 1rem 0.1rem;
+}
+/* 清除第一个/最后一个元素的上下外边距 */
+h1:first-child,
+h2:first-child,
+h3:first-child,
+h4:first-child,
+h5:first-child,
+h6:first-child,
+p:first-child,
+label:first-child {
+  margin-top: 0;
+}
+h1:last-child,
+h2:last-child,
+h3:last-child,
+h4:last-child,
+h5:last-child,
+h6:last-child,
+p:last-child,
+label:last-child {
+  margin-bottom: 0;
+}
+
+/* =================================================================
+     3. 链接
+     ================================================================= */
+a {
+  color: var(--link);
+}
+a:hover {
+  color: var(--link-hover);
+}
+a:active {
+  color: var(--link-active);
+}
+
+/* =================================================================
+     4. 按钮
+     ================================================================= */
+button {
+  background: var(--link);
+  color: var(--bg-1);
+  border: none;
+  border-radius: var(--border-radius);
+  padding: 0.5rem 1rem;
+  font-family: var(--font);
+  font-size: inherit;
+  cursor: pointer;
+}
+button:hover {
+  background: var(--link-hover);
+}
+button:active {
+  background: var(--link-active);
+}
+button:disabled,
+button:hover:disabled,
+button:active:disabled {
+  background: var(--link);
+  filter: grayscale(1);
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* =================================================================
+     5. 输入控件
+     ================================================================= */
+input,
+textarea,
+select {
+  border: 1px solid var(--bg-2);
+  border-radius: var(--border-radius);
+  box-sizing: border-box;
+  padding: 0.5rem;
+  font-family: var(--font);
+  font-size: inherit;
+}
+input,
+textarea {
+  background: var(--bg-1);
+  color: inherit;
+}
+select:not([multiple]) {
+  background: var(--bg-2);
+}
+textarea {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+/* label 默认横向布局 */
+label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0.1rem;
+}
+label input {
+  margin: 0;
+}
+
+/* =================================================================
+     6. 表单
+     ================================================================= */
+form {
+  display: flex;
+  flex-direction: column;
+  align-items: baseline;
+  gap: 1rem;
+}
+ul:has(form) {
+  padding: 0;
+  list-style: none;
+}
+li form {
+  flex-direction: row;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+/* =================================================================
+     7. 导航
+     ================================================================= */
+nav {
+  background: var(--bg-2);
+  border-radius: var(--border-radius);
+  padding: 1em;
+  margin: 0 0 1em;
+  display: flex;
+  gap: 1em;
+  position: relative;
+  z-index: 2;
+}
+nav a {
+  text-decoration: none;
+}
+nav a[aria-current="true"] {
+  border-bottom: 2px solid currentColor;
+}
+
+/* =================================================================
+     8. 进度条 & 代码 & 错误提示
+     ================================================================= */
+progress {
+  margin: 0.5rem 0;
+}
+progress:first-child {
+  margin-top: 0;
+}
+progress:last-child {
+  margin-bottom: 0;
+}
+code {
+  background: var(--bg-2);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  border-radius: var(--border-radius);
+  padding: 0.15rem 0.3rem;
+}
+.error {
+  color: red;
+}
+
+/* =================================================================
+     9. Todo 列表专用样式
+     ================================================================= */
+ul.todos {
+  padding: 0;
+}
+ul.todos li,
+ul.todos li form {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  background: var(--bg-1);
+  filter: drop-shadow(2px 3px 6px rgba(0, 0, 0, 0.1));
+  border-radius: 5px;
+  padding: 0.5em 0.5em 0.5em 1em;
+  margin: 0 0 0.5em;
+  transition: filter 0.2s, opacity 0.2s;
+  position: relative;
+  user-select: none;
+}
+ul.todos .done {
+  filter: none;
+  opacity: 0.4;
+}
+
+/* Todo 里的圆形勾选按钮 */
+ul.todos button {
+  cursor: pointer;
+  width: 3em;
+  height: 3em;
+  margin: -0.5em -0.5em -0.5em 0;
+  aspect-ratio: 1;
+  opacity: 0.5;
+  background-color: transparent;
+  background-position: 50%;
+  background-repeat: no-repeat;
+  background-size: 1rem 1rem;
+  border: none;
+  transition: opacity 0.2s;
+}
+ul.todos button:hover {
+  opacity: 1;
+}
