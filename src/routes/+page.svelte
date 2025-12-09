@@ -1,112 +1,189 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import "../styles/index.css";
-  import rawData from "$lib/assets/data.json";
-  import { ImageMap } from "$lib/assets/imageMap";
-
-  interface Category {
-    name: string;
-    img: string;
-    items: string[];
-  }
-
-  interface Dish {
-    name: string;
-    categoryName: string;
-    img: string;
-    uniqueKey: number;
-  }
+  import data from "$lib/assets/data.json";
 
   let buttonEl: HTMLButtonElement | null = null;
+  let drumEl: HTMLDivElement | null = null;
   let rolling = false;
-  let allDishes: Dish[] = [];
-  let visibleCards: Dish[] = [];
-  let idCounter = 0;
+  let selectedCategory: string | null = null;
 
-  let transitionDuration = 300; 
+  function showSingleDish(dish: string, finalSlotIndex: number) {
+    if (!drumEl) return;
+    
+    // 先停止旋转动画，确保完全停止
+    drumEl.style.transition = 'none';
+    // 获取当前旋转角度，确保停在正确位置
+    const currentTransform = drumEl.style.transform;
+    drumEl.style.transform = currentTransform;
+    
+    // 等待一帧确保旋转停止
+    requestAnimationFrame(() => {
+      if (!drumEl) return;
+      
+      // 让其他菜品淡出，只保留中间的菜品（最终选中的）
+      const items = drumEl.querySelectorAll('.drum-item');
+      items.forEach((item, index) => {
+        if (index === finalSlotIndex) {
+          // 保留最终选中的菜品，不设置transform，让它保持在当前位置
+          (item as HTMLElement).style.transition = 'opacity 0.6s ease-out';
+          (item as HTMLElement).style.opacity = '1';
+        } else {
+          // 其他菜品淡出
+          (item as HTMLElement).style.transition = 'opacity 0.6s ease-out';
+          (item as HTMLElement).style.opacity = '0';
+        }
+      });
+      
+      // 等待淡出完成后，移除其他菜品并重置位置
+      setTimeout(() => {
+        if (!drumEl) return;
+        const finalItem = items[finalSlotIndex];
+        if (finalItem && finalItem.textContent === dish) {
+          // 只保留最终选中的菜品
+          drumEl.innerHTML = '';
+          drumEl.appendChild(finalItem);
+          // 重置旋转角度，确保完全停止
+          drumEl.style.transition = 'none';
+          drumEl.style.transform = 'rotateX(0deg)';
+          drumEl.style.opacity = '1';
+        }
+      }, 600);
+    });
+  }
+
+  function initDrum() {
+    if (!drumEl) return;
+    
+    const dishes = getCurrentDishes();
+    // 初始状态只显示一个随机菜品
+    const randomDish = dishes[Math.floor(Math.random() * dishes.length)];
+    // 初始状态没有多个菜品，直接显示
+    drumEl.innerHTML = '';
+    const item = document.createElement('div');
+    item.className = 'drum-item';
+    item.textContent = randomDish;
+    drumEl.appendChild(item);
+    drumEl.style.transform = 'rotateX(0deg)';
+    drumEl.style.opacity = '1';
+  }
 
   onMount(() => {
     if (buttonEl) {
       buttonEl.classList.add("animate", "active");
-      setTimeout(() => buttonEl?.classList.remove("animate"), 1000);
-      setTimeout(() => buttonEl?.classList.remove("active"), 2000);
+
+      setTimeout(() => {
+        buttonEl?.classList.remove("animate");
+      }, 1000);
+
+      setTimeout(() => {
+        buttonEl?.classList.remove("active");
+      }, 2000);
     }
-
-    (rawData.menu as Category[]).forEach((category) => {
-    const imgUrl = ImageMap[category.img] || ImageMap[`${category.name}.jpg`];
-
-    category.items.forEach((itemName) => {
-      allDishes.push({
-        name: itemName,
-        categoryName: category.name,
-        img: imgUrl,
-        uniqueKey: 0
-      });
-    });
-  });
-
-    visibleCards = [getNewDish(), getNewDish(), getNewDish()];
-  });
-
-  function getNewDish(): Dish {
-    const randomDish = allDishes[Math.floor(Math.random() * allDishes.length)];
-    return { ...randomDish, uniqueKey: idCounter++ };
-  }
-
-  function shiftCards() {
-    const newCard = getNewDish();
-    visibleCards = [...visibleCards.slice(1), newCard];
-  }
-
-  function startRoll() {
-    if (rolling || allDishes.length === 0) return;
-    rolling = true;
     
-    let speed = 300;
-    let minSpeed = 80;
-    let steps = 0;
-    let timer: any;
-    
-    const runLoop = () => {
-      steps++;
-
-      if (steps < 5) {
-        speed -= 40;
-        transitionDuration = 300; 
-      } else if (steps >= 5 && steps < 30) {
-        speed = minSpeed;
-        transitionDuration = minSpeed - 10; 
-      } else {
-        speed += 60;
-        transitionDuration = 400; 
-        if (steps > 38) speed += 150;
-      }
-
-      shiftCards();
-
-      if (speed >= 600) {
-        clearTimeout(timer);
-        rolling = false;
-      } else {
-        timer = setTimeout(runLoop, speed);
-      }
-    };
-
-    runLoop();
-  }
+    // 延迟初始化滚筒，确保DOM已渲染
+    setTimeout(() => {
+      initDrum();
+    }, 100);
+  });
 
   function toggleFAQ() {
     if (!buttonEl) return;
     buttonEl.classList.add("active", "animate");
-    setTimeout(() => buttonEl?.classList.remove("animate"), 1000);
-    setTimeout(() => buttonEl?.classList.remove("active"), 2000);
+
+    setTimeout(() => {
+      buttonEl?.classList.remove("animate");
+    }, 1000);
+
+    setTimeout(() => {
+      buttonEl?.classList.remove("active");
+    }, 2000);
   }
 
-  function getPosClass(index: number) {
-    if (index === 0) return 'pos-left';
-    if (index === 1) return 'pos-center';
-    return 'pos-right';
+  const allDishes: string[] = data.menu.flatMap(c => c.items);
+
+  function getCurrentDishes(): string[] {
+    if (!selectedCategory) {
+      return allDishes;
+    }
+    const category = data.menu.find(c => c.name === selectedCategory);
+    return category ? category.items : allDishes;
   }
+
+  function toggleCategory(category: string) {
+    if (selectedCategory === category) {
+      selectedCategory = null;
+    } else {
+      selectedCategory = category;
+    }
+    // 切换类别时重新初始化滚筒
+    initDrum();
+  }
+
+  function startRoll() {
+    if (rolling || !drumEl) return;
+    rolling = true;
+
+    const dishes = getCurrentDishes();
+    
+    // 4个槽位形成圆柱
+    const slots = 4;
+    const anglePerSlot = 360 / slots;
+    
+    // 随机选择4个菜品
+    const rollList: string[] = [];
+    for (let i = 0; i < slots; i++) {
+      rollList.push(dishes[Math.floor(Math.random() * dishes.length)]);
+    }
+    
+    // 随机选择最终结果的槽位和菜品
+    const finalSlotIndex = Math.floor(Math.random() * slots);
+    const finalDish = dishes[Math.floor(Math.random() * dishes.length)];
+    rollList[finalSlotIndex] = finalDish;
+
+    // 先淡出当前内容
+    drumEl.style.transition = 'opacity 0.2s ease-out';
+    drumEl.style.opacity = '0';
+    
+    setTimeout(() => {
+      if (!drumEl) return;
+      
+      // 清空并填充滚筒（显示所有4个菜品）
+      drumEl.innerHTML = '';
+      rollList.forEach((dish, index) => {
+        const item = document.createElement('div');
+        item.className = 'drum-item';
+        item.textContent = dish;
+        drumEl!.appendChild(item);
+      });
+
+      // 计算旋转：多转几圈 + 停在最终位置（正面显示）
+      const extraSpins = 5;
+      const totalRotation = 360 * extraSpins + (finalSlotIndex * anglePerSlot);
+      
+      // 重置位置
+      drumEl.style.transition = 'none';
+      drumEl.style.transform = 'rotateX(0deg)';
+      drumEl.style.opacity = '1';
+
+      // 开始旋转，使用缓动函数让旋转在最后缓慢停下
+      setTimeout(() => {
+        if (!drumEl) return;
+        // 使用 ease-out 缓动函数，让旋转在最后缓慢停下
+        drumEl.style.transition = 'transform 3.5s cubic-bezier(0.17, 0.67, 0.12, 0.99)';
+        drumEl.style.transform = `rotateX(-${totalRotation}deg)`;
+      }, 50);
+
+      // 旋转结束后，让其他菜品消失，只保留中间的
+      setTimeout(() => {
+        showSingleDish(finalDish, finalSlotIndex);
+        setTimeout(() => {
+          rolling = false;
+        }, 700);
+      }, 3600);
+    }, 200);
+  }
+
 </script>
 
 <div class="container">
@@ -119,23 +196,27 @@
     <span class="tooltip">Today's food?</span>
   </button>
 
-  <div class="card-stage">
-    {#each visibleCards as card, i (card.uniqueKey)}
+  <!-- 类别选择器 -->
+  <div class="category-selector">
+    {#each data.categories as category}
       <div 
-        class="card {getPosClass(i)}"
-        style="transition-duration: {transitionDuration}ms;"
-        >
-        <div class="card-photo">
-          <img src="{card.img}" alt="">
-        </div>
-        <div class="card-content {i === 1 ? 'main' : 'side'}">
-          <span class="dish-cat">{card.categoryName}</span>
-          <h2 class="dish-title">{card.name}</h2>
-        </div>
-
-        <div class="overlay" style="opacity: {i === 1 ? 0 : 0.7}"></div>
+        class="category-chip"
+        class:active={selectedCategory === category}
+        on:click={() => toggleCategory(category)}
+        role="button"
+        tabindex="0"
+        on:keydown={(e) => (e.key === 'Enter' || e.key === ' ') && toggleCategory(category)}
+      >
+        {category}
       </div>
     {/each}
+  </div>
+
+  <!-- 滚筒容器 -->
+  <div class="drum-container">
+    <div class="drum-window">
+      <div bind:this={drumEl} class="drum-roll"></div>
+    </div>
   </div>
 
   <div 
@@ -146,6 +227,6 @@
     tabindex="0"
     on:keydown={(e) => (e.key === 'Enter' || e.key === ' ') && !rolling && startRoll()}
   >
-    {rolling ? 'Shuffling...' : 'Picker Now'}
+    {rolling ? 'Waiting...' : 'Picker Now'}
   </div>
 </div>
